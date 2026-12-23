@@ -1,0 +1,179 @@
+// Home page: the ladder that sets itself up for each job, the photo hotspots, and "add both".
+(() => {
+	const hero = document.querySelector('.hero');
+	if (hero) scene(hero);
+	parts();
+	kits();
+
+	function scene(hero) {
+		const svg = hero.querySelector('.scene');
+		const stage = hero.querySelector('.stage');
+		const tag = hero.querySelector('.reading');
+		const dim = svg.querySelector('.dim');
+		const layer = svg.querySelector('.ladder');
+
+		// Poses in centimetres. x,y: hinge. a,b: leg angles in degrees (90 is straight up).
+		// s: length of one ladder section. la,lb: leg lengths. ox: how far the outer legs have slid off.
+		// brace, plank: 0 or 1. dim: [x1, y1, x2, y2]. view: camera box.
+		const POSES = {
+			light:   { x: 215, y: -213, a: 256, b: 284, s: 140, la: 220, lb: 220, ox: 0, brace: 0, plank: 0, dim: [125, 0, 125, -222], view: [30, -290, 480, 330] },
+			stairs:  { x: 590, y: -245, a: 256.5, b: 293, s: 140, la: 215, lb: 149, ox: 0, brace: 0, plank: 0, dim: [600, -300, 600, -300], view: [430, -350, 430, 390] },
+			ceiling: { x: 115, y: -406, a: 256, b: 284, s: 140, la: 140, lb: 140, ox: 290, brace: 0, plank: 1, dim: [262, -270, 262, -358], view: [0, -545, 540, 320] },
+			gutters: { x: -116, y: -275, a: 255, b: 435, s: 165, la: 285, lb: 285, ox: 0, brace: 1, plank: 0, dim: [-262, 0, -114, -550], view: [-360, -640, 640, 690] },
+			car:     { x: -282, y: -112, a: 181.5, b: 178.5, s: 140, la: 140, lb: 140, ox: 0, brace: 0, plank: 0, dim: [-422, -178, -282, -178], view: [-700, -260, 520, 300] },
+		};
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const el = (name, cls, parent) => {
+			const n = document.createElementNS('http://www.w3.org/2000/svg', name);
+			if (cls) n.setAttribute('class', cls);
+			parent.append(n);
+			return n;
+		};
+
+		// Two inner and two outer sections, each drawn as an outline pass then a metal pass.
+		const plank = el('path', 'plank', layer);
+		const brace = el('path', 'brace', layer);
+		const sections = ['outer', 'outer', 'inner', 'inner'].map((kind) => {
+			const g = el('g', kind, layer);
+			return { line: el('path', 'outline', g), metal: el('path', 'metal', g), foot: kind === 'outer' ? el('path', 'foot', g) : null };
+		});
+		const farKnob = el('circle', 'knob', layer);
+		farKnob.setAttribute('r', 6);
+		layer.prepend(farKnob);
+		const joint = el('circle', 'joint', layer);
+		const knob = el('circle', 'knob', layer);
+		knob.setAttribute('r', 9);
+		joint.setAttribute('r', 7);
+
+		const RUNGS = 5;
+		const DX = 30, DY = -11; // the far rail, so rungs are visible
+		const at = (ox, oy, deg, d) => [ox + Math.cos(deg * Math.PI / 180) * d, oy - Math.sin(deg * Math.PI / 180) * d];
+		const f = (n) => n.toFixed(1);
+		const section = (part, ox, oy, deg, from, to) => {
+			const [x1, y1] = at(ox, oy, deg, from), [x2, y2] = at(ox, oy, deg, to);
+			let d = `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}M${f(x1 + DX)} ${f(y1 + DY)}L${f(x2 + DX)} ${f(y2 + DY)}`;
+			for (let i = 0; i < RUNGS; i++) {
+				const [x, y] = at(ox, oy, deg, from + (to - from) * (i + 0.5) / RUNGS);
+				d += `M${f(x)} ${f(y)}l${DX} ${DY}`;
+			}
+			part.line.setAttribute('d', d);
+			part.metal.setAttribute('d', d);
+			if (part.foot) {
+				const [fx, fy] = at(ox, oy, deg, to - 9);
+				part.foot.setAttribute('d', `M${f(fx)} ${f(fy)}L${f(x2)} ${f(y2)}M${f(fx + DX)} ${f(fy + DY)}L${f(x2 + DX)} ${f(y2 + DY)}`);
+			}
+		};
+
+		let now;
+		const draw = (p) => {
+			now = p;
+			const ox = p.x + p.ox;
+			section(sections[0], ox, p.y, p.a, p.la - p.s, p.la);
+			section(sections[1], ox, p.y, p.b, p.lb - p.s, p.lb);
+			section(sections[2], p.x, p.y, p.a, 0, p.s);
+			section(sections[3], p.x, p.y, p.b, 0, p.s);
+			knob.setAttribute('cx', p.x); knob.setAttribute('cy', p.y);
+			farKnob.setAttribute('cx', p.x + DX); farKnob.setAttribute('cy', p.y + DY);
+			joint.setAttribute('cx', ox); joint.setAttribute('cy', p.y);
+			joint.style.opacity = p.ox > 5 ? 1 : 0;
+			plank.setAttribute('d', `M${f(p.x - 34)} ${f(p.y + 43)}h${f((p.ox + 98) * p.plank)}`);
+			plank.style.opacity = p.plank > 0.02 ? 1 : 0;
+			const [bx, by] = at(p.x, p.y, p.b, 212);
+			brace.setAttribute('d', `M${f(bx)} ${f(by)}L${f(bx + (-6 - bx) * p.brace)} ${f(by)}`);
+			brace.style.opacity = p.brace > 0.02 ? 1 : 0;
+			svg.setAttribute('viewBox', p.view.map(f).join(' '));
+			const [x1, y1, x2, y2] = p.dim;
+			dim.setAttribute('d', `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`);
+			// The label is HTML so it stays one readable size at every zoom.
+			const m = svg.getScreenCTM(), box = stage.getBoundingClientRect();
+			const lx = m.a * (x1 + x2) / 2 + m.e - box.left, ly = m.d * (y1 + y2) / 2 + m.f - box.top;
+			const half = tag.offsetWidth / 2 + 10;
+			tag.style.transform = `translate(${f(Math.min(Math.max(lx, half), box.width - half))}px, ${f(ly)}px) translate(-50%, -50%)`;
+		};
+
+		const mix = (a, b, t) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)) : a + (b - a) * t;
+		let frame;
+		const go = (job, instant) => {
+			hero.dataset.job = job;
+			const input = hero.querySelector(`input[value="${job}"]`);
+			hero.querySelectorAll('.answer').forEach((n) => { n.hidden = n.dataset.job !== job; });
+			const to = POSES[job], from = now;
+			cancelAnimationFrame(frame);
+			hero.classList.remove('done');
+			const finish = () => { tag.textContent = input.dataset.label; draw(to); hero.classList.add('done'); };
+			if (instant || reduce || !from) return finish();
+			const start = performance.now(), time = 1500;
+			const step = (clock) => {
+				const t = Math.min(Math.max((clock - start) / time, 0), 1);
+				if (t === 1) return finish();
+				const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+				const p = {};
+				for (const k in to) p[k] = mix(from[k], to[k], e);
+				// Fold up, travel, open out: at the halfway point the ladder is fully folded.
+				const fold = Math.sin(Math.PI * e) ** 2;
+				p.a = mix(p.a, 268.5, fold);
+				p.b = mix(p.b, 271.5, fold);
+				p.la = mix(p.la, p.s, fold);
+				p.lb = mix(p.lb, p.s, fold);
+				p.ox *= 1 - fold;
+				p.brace = to.brace * Math.max(0, (t - 0.85) / 0.15);
+				p.plank = to.plank * Math.max(0, (t - 0.85) / 0.15);
+				draw(p);
+				frame = requestAnimationFrame(step);
+			};
+			frame = requestAnimationFrame(step);
+		};
+
+		const first = hero.dataset.job;
+		if (reduce || !hero.querySelector('input[value="car"]')) go(first, true);
+		else {
+			// Opening move: out of the car and up to the gutter.
+			draw(POSES.car);
+			setTimeout(() => { if (hero.dataset.job === first && !hero.classList.contains('done')) go(first); }, 500);
+		}
+		hero.addEventListener('change', (e) => { 
+			if (e.target.name !== 'job') return;
+			go(e.target.value);
+			// On a phone the scene can sit below the fold: bring it up so the change is seen.
+			if (innerWidth <= 900) stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+		});
+		new ResizeObserver(() => draw(now)).observe(stage);
+	}
+
+	function parts() {
+		const box = document.querySelector('.extras');
+		if (!box) return;
+		const pick = (key) => box.querySelectorAll('[data-part]').forEach((n) => n.classList.toggle('on', n.dataset.part === key));
+		for (const type of ['pointerover', 'focusin', 'click']) {
+			box.addEventListener(type, (e) => { const n = e.target.closest('[data-part]'); if (n) pick(n.dataset.part); });
+		}
+		box.addEventListener('click', (e) => {
+			const dot = e.target.closest('.dot');
+			if (dot) box.querySelector(`li[data-part="${dot.dataset.part}"]`).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		});
+	}
+
+	function kits() {
+		document.addEventListener('click', async (e) => {
+			const button = e.target.closest('.add-kit');
+			if (!button || button.disabled) return;
+			button.disabled = true;
+			const label = button.textContent;
+			button.textContent = 'Adding';
+			try {
+				let last;
+				// One at a time: WooCommerce saves the cart per request, so parallel adds can overwrite each other.
+				for (const id of button.dataset.ids.split(',')) {
+					const res = await fetch(wc_add_to_cart_params.wc_ajax_url.replace('%%endpoint%%', 'add_to_cart'), { method: 'POST', body: new URLSearchParams({ product_id: id, quantity: 1 }) });
+					last = await res.json();
+					if (!res.ok || last.error) throw new Error(`Could not add product ${id}`);
+				}
+				jQuery(document.body).trigger('added_to_cart', [last.fragments, last.cart_hash, jQuery(button)]);
+				button.textContent = label;
+			} catch (err) {
+				button.textContent = 'Not added. Try again';
+			}
+			button.disabled = false;
+		});
+	}
+})();

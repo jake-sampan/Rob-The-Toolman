@@ -7,8 +7,8 @@ const RTT_ADDRESS = '24/4–6 Hamley Rd, Mount Kuring-gai NSW 2080';
 const RTT_MAP     = 'https://maps.app.goo.gl/k9j5vUhqZXgqBy3b8';
 const RTT_NAV     = array(
 	'ladders'       => 'Ladders',
-	'diy-packages'  => 'DIY packages',
-	'ladder-extras' => 'Ladder extras',
+	'diy-packages'  => 'Packages',
+	'ladder-extras' => 'Extras',
 	'tools'         => 'Tools',
 );
 
@@ -29,7 +29,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'wc-cart-fragments' );
 	wp_enqueue_script( 'wc-add-to-cart' );
 	if ( is_front_page() ) {
-		wp_enqueue_script( 'rtt-hero', $uri . '/assets/hero.js', array(), filemtime( $dir . '/assets/hero.js' ), array( 'strategy' => 'defer' ) );
+		wp_enqueue_script( 'rtt-home', $uri . '/assets/home.js', array( 'wc-add-to-cart' ), filemtime( $dir . '/assets/home.js' ), array( 'strategy' => 'defer' ) );
 	}
 } );
 
@@ -88,6 +88,22 @@ function rtt_product_grid( $category ) {
 	}
 	woocommerce_product_loop_end();
 	wp_reset_postdata();
+}
+
+/** Product slug without the "-2" WordPress adds to duplicates, so local and live slugs match. */
+function rtt_key( $product ) {
+	return preg_replace( '/-\d+$/', '', $product->get_slug() );
+}
+
+function rtt_search( $id ) {
+	?>
+	<form class="site-search" role="search" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+		<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>">Search products</label>
+		<input id="<?php echo esc_attr( $id ); ?>" type="search" name="s" placeholder="Search products" value="<?php echo esc_attr( get_search_query( false ) ); ?>">
+		<input type="hidden" name="post_type" value="product">
+		<button>Search</button>
+	</form>
+	<?php
 }
 
 function rtt_cart_link() {
