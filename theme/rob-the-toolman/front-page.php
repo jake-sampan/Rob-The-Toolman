@@ -34,7 +34,7 @@ $first = isset( $jobs['gutters'] ) ? 'gutters' : array_key_first( $jobs );
 		<?php endforeach; ?>
 	</fieldset>
 	<div class="stage">
-		<?php readfile( get_template_directory() . '/assets/scene.svg' ); ?>
+		<?php get_template_part( 'parts/scene' ); ?>
 		<span class="reading" aria-hidden="true"></span>
 	</div>
 	<div class="answers" aria-live="polite">

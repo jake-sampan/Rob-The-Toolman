@@ -13,6 +13,7 @@ Text Domain: rob-the-toolman
 	--gap: clamp(3.5rem, 8vw, 7rem);
 }
 *, ::before, ::after { box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; font: 400 1.0625rem/1.55 Archivo, system-ui, sans-serif; color: var(--ink); background: #fff; }
 img { max-width: 100%; height: auto; }
 a { color: var(--blue); text-underline-offset: .18em; }
@@ -211,17 +212,41 @@ select, .woocommerce .input-text, .woocommerce form .form-row .input-text, .wooc
 .contact dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
 .contact .big { font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 800; font-stretch: 125%; line-height: 1.1; letter-spacing: -.02em; text-decoration: none; }
 
-/* Footer */
-.site-footer { background: var(--deep); color: #fff; padding-block: 3.5rem 2rem; }
-.site-footer .wrap { display: grid; grid-template-columns: 2fr 1fr 1.2fr 1.6fr; gap: 2.5rem; }
-.site-footer a { color: #fff; text-decoration: none; }
-.site-footer a:hover { text-decoration: underline; color: var(--yellow); }
-.site-footer :focus-visible { outline-color: var(--yellow); }
-.site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; align-content: start; }
-.site-footer address { font-style: normal; display: grid; gap: .5rem; align-content: start; overflow-wrap: anywhere; }
-.footer-call p { margin: 0; }
-.footer-call a { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; color: var(--yellow); white-space: nowrap; }
-.legal { grid-column: 1 / -1; margin: 1rem 0 0; font-size: .9rem; color: #c9d4e8; }
+/* Footer: the hero's sky and ground again. The car opens directions, the ladder goes back to the top. */
+.site-footer { background: var(--deep); color: #fff; }
+.footer-sky { background: #d5e3f4; color: var(--ink); }
+.footer-sky .wrap { position: relative; display: grid; justify-items: start; padding-top: clamp(2.5rem, 5vw, 4.5rem); }
+.footer-sky h2 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); margin: 0; }
+.footer-phone { font-size: clamp(2rem, 8vw, 6.75rem); font-weight: 800; font-stretch: 125%; letter-spacing: -.035em; line-height: 1.15; color: var(--deep); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration-thickness: .06em; }
+.footer-phone:hover { text-decoration: underline; text-decoration-color: var(--red); }
+.footer-email { padding-block: .5rem; font-weight: 600; color: var(--deep); }
+.drive { display: flex; align-items: center; gap: 1.5rem; margin-top: clamp(1.75rem, 4vw, 3rem); color: var(--ink); text-decoration: none; line-height: 1.4; }
+.drive svg { display: block; flex: none; align-self: end; width: clamp(9.5rem, 17vw, 14rem); overflow: visible; transition: transform .7s cubic-bezier(.3, .7, .2, 1); }
+.drive b { display: block; color: var(--deep); text-decoration: underline; text-underline-offset: .18em; }
+.drive > span { transition: transform .7s cubic-bezier(.3, .7, .2, 1); padding-bottom: 1.25rem; }
+.drive:is(:hover, :focus-visible) :is(svg, span) { transform: translateX(1.25rem); }
+.climb { position: absolute; right: 0; bottom: 0; display: grid; justify-items: center; gap: .6rem; color: var(--deep); font-weight: 700; text-decoration: none; }
+.climb svg { display: block; height: clamp(9rem, 19vw, 16.5rem); width: auto; overflow: visible; }
+.page-contact-sky .wrap { min-height: 13rem; align-content: end; }
+.page-contact-sky .climb svg { height: 7.5rem; }
+.climb .rails-ink { stroke: var(--ink); stroke-width: 11; }
+.climb .rails { stroke: #dfe4ea; stroke-width: 6; }
+.climb .top .rails { stroke: #f7f9fb; }
+.climb path { fill: none; stroke-linecap: round; }
+.climb .caps { stroke: var(--red); stroke-width: 8; }
+.climb :is(.top, span) { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.climb:is(:hover, :focus-visible) :is(.top, span) { transform: translateY(-34px); }
+.climb:active :is(.top, span) { transform: translateY(-110px); }
+.footer-ground { padding-block: 1.75rem 2rem; }
+.footer-ground a { display: inline-block; color: #fff; text-decoration: none; padding-block: .55rem; }
+.footer-ground a:hover { color: var(--yellow); }
+.site-footer .footer-ground :focus-visible { outline-color: var(--yellow); }
+.footer-ground ul { display: flex; flex-wrap: wrap; gap: 0 2.25rem; list-style: none; margin: 0; padding: 0; }
+.footer-shop a { font-size: 1.35rem; font-weight: 700; font-stretch: 112%; }
+.footer-small { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 2.25rem; margin-top: 1rem; }
+.footer-small, .footer-small a { color: #c9d4e8; font-size: .97rem; }
+.footer-small ul { gap: 0 1.5rem; }
+.footer-small p { margin: 0; }
 
 @media (max-width: 1150px) {
 	.bar .site-search { display: none; }
@@ -247,8 +272,6 @@ select, .woocommerce .input-text, .woocommerce form .form-row .input-text, .wooc
 	.extras ul { order: 1; margin-top: 0; }
 	.reading { font-size: .92rem; padding: .35rem .75rem; }
 	.woocommerce div.product { display: block; }
-	.site-footer .wrap { grid-template-columns: 1fr 1fr; }
-	.footer-call, .site-footer address { grid-column: 1 / -1; }
 }
 @media (max-width: 800px) {
 	.size-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -267,6 +290,16 @@ select, .woocommerce .input-text, .woocommerce form .form-row .input-text, .wooc
 	.extras li > div { grid-row: span 2; }
 	.extras li .price { justify-self: end; }
 	.extras li .button { padding: .75em 1.2em; }
+}
+@media (max-width: 600px) {
+	.footer-phone { font-size: 10.6vw; }
+	.drive { flex-direction: column-reverse; align-items: flex-start; gap: .75rem; }
+	.drive svg { align-self: flex-start; }
+	.drive > span { padding: 0; max-width: calc(100vw - 9.5rem); }
+	.climb svg { height: 7.5rem; }
+	.footer-shop ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+	.footer-shop a { font-size: 1.2rem; }
+	.footer-small ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; width: 100%; }
 }
 @media (max-width: 360px) {
 	.logo img { width: 80px; }
