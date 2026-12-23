@@ -25,15 +25,14 @@
 		<div class="wrap">
 			<nav class="footer-shop" aria-label="Shop">
 				<ul>
-					<li><a href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">All products</a></li>
-					<?php foreach ( RTT_NAV as $slug => $label ) : ?>
-						<li><a href="<?php echo esc_url( rtt_cat_url( $slug ) ); ?>"><?php echo esc_html( $label ); ?></a></li>
+					<li><a href="<?php echo esc_url( rtt_shop_url() ); ?>">All products</a></li>
+					<?php foreach ( RTT_GROUPS as $slug => $g ) : ?>
+						<li><a href="<?php echo esc_url( rtt_shop_url( $slug ) ); ?>"><?php echo esc_html( $g[0] ); ?></a></li>
 					<?php endforeach; ?>
 				</ul>
 			</nav>
 			<div class="footer-small">
 				<ul>
-					<li><a href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>">My account</a></li>
 					<li><a href="<?php echo esc_url( home_url( '/refund-policy/' ) ); ?>">Refund policy</a></li>
 					<li><a href="<?php echo esc_url( home_url( '/terms-and-conditions/' ) ); ?>">Terms and conditions</a></li>
 					<li><a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>">Privacy policy</a></li>

@@ -11,7 +11,7 @@ while ( have_posts() ) {
 	echo '<div class="entry">' . $content . '</div>'; // phpcs:ignore
 }
 if ( ! have_posts() && ! $wp_query->post_count ) {
-	echo '<h1>Page not found</h1><p>That page has moved or no longer exists. <a href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">See all products</a>.</p>';
+	echo '<h1>Page not found</h1><p>That page has moved or no longer exists. <a href="' . esc_url( rtt_shop_url() ) . '">See all products</a>.</p>';
 }
 echo '</div>';
 get_footer();

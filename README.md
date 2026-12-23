@@ -1,12 +1,11 @@
 # Rob The Toolman
 
-WooCommerce theme and product data for Rob The Tool Man.
+WordPress theme and product data for Rob The Tool Man. No WooCommerce: every product is a normal page, and customers order by phone or email.
 
 - `theme/rob-the-toolman`: the theme. No build step.
-- `data/products.csv`: all 16 shop products, for a new WooCommerce store.
-- `data/live-site-update.csv`: categories and specs for the products already on robthetoolman.com.
+- `data/products.csv`: the 16 products, used once by the import to make their pages.
 - `data/images`, `data/pages`: product photos, logo and policy pages.
-- `bin`: sets up the local copy.
+- `bin`: sets up the local copy and imports the pages.
 
 ## Run it locally
 
@@ -18,12 +17,25 @@ Needs Docker.
 Open http://localhost:8088. The admin login is `admin` / `admin` and only works on your machine.
 In Git Bash, put `MSYS_NO_PATHCONV=1` before the second command.
 
+## Edit a product
+
+Pages > open the product.
+
+- Description: edit the page text.
+- Photos: edit the gallery at the top of the page. The first gallery becomes the photo panel.
+- Card photo: the page's featured image. Ladder-only cards use the plain shots in `assets/img/size-4.webp`, `size-5.webp` and `size-6.webp`.
+- Price, group and specs: the "Product details" box below the text (open the "Meta Boxes" bar at the bottom of the editor).
+
+To add a product: new page, set Parent to "Products" and Template to "Product", save, then reload to see the details box. Order within a group follows the page's Order number.
+
 ## Put it on the existing site
 
-Try this on a staging copy first, and take a backup.
+Try this on a staging copy first, and take a backup. Finish or export any open WooCommerce orders before you start.
 
 1. Build the zip: `git archive --format=zip -o rob-the-toolman.zip HEAD:theme`
-2. Products > All Products > Import: upload `data/live-site-update.csv` and tick "Existing products that match by ID or SKU will be updated". It adds categories and specs. Prices, photos and descriptions are left alone.
+2. Deactivate WooCommerce. Do not delete it yet: its orders and products stay in the database.
 3. Appearance > Themes > Add New > Upload Theme: upload the zip and activate it.
+4. Copy `bin` and `data` to the server, outside the public folder, and run `wp eval-file bin/import.php data --user=<admin>`. It makes the product pages at their old `/product/...` addresses and reuses photos already in the media library. It also resets the Shop, Contact and policy pages to the versions in `data/pages`.
+5. Move the old Cart, Checkout and My account pages to the trash. Their addresses then go to the shop page.
 
-The job picker on the home page is drawn in `parts/scene.php` (1 unit = 1 cm) and moved by `assets/home.js`; its poses and the advice for each job are at the top of `home.js` and `front-page.php`. The home page reads its ladders from the "Ladders" and "DIY packages" categories and their "Steps" and length attributes, so change prices and specs in WooCommerce, not in the theme. The home page wording is in `front-page.php`; phone, email and address are at the top of `functions.php`.
+The moving ladder is drawn in `parts/scene.php` (1 unit = 1 cm) and moved by `assets/ladder.js`, using each ladder's own lengths. The advice for each job is in `front-page.php` (home) and `product.php` (ladder pages). Phone, email and address are at the top of `functions.php`.

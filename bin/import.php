@@ -1,57 +1,86 @@
 <?php
-// Imports products and pages into the local store. Run through setup.sh.
+// Makes a normal WordPress page for each product in products.csv, plus the shop, contact and policy pages.
+// Safe to run again, but it resets those pages to the files in data/.
+// wp eval-file bin/import.php [data folder]
 require_once ABSPATH . 'wp-admin/includes/admin.php';
-require_once WC_ABSPATH . 'includes/import/class-wc-product-csv-importer.php';
-require_once WC_ABSPATH . 'includes/admin/importers/mappings/mappings.php';
-require_once WC_ABSPATH . 'includes/admin/importers/class-wc-product-csv-importer-controller.php';
+$data = $args[0] ?? '/data';
 
-// Serve product photos from the repo instead of downloading them from the live site.
-add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
-	$local = '/data/images/' . basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
-	if ( empty( $args['filename'] ) || ! is_file( $local ) ) {
-		return $pre;
+$page = function ( $slug, $title, $content = '', $parent = 0, $more = array() ) {
+	$old = get_page_by_path( $parent ? get_page_uri( $parent ) . "/$slug" : $slug );
+	$id  = wp_insert_post( wp_slash( array( 'ID' => $old && 'page' === $old->post_type ? $old->ID : 0, 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $title, 'post_content' => $content, 'post_parent' => $parent ) + $more ), true );
+	if ( is_wp_error( $id ) ) {
+		WP_CLI::error( "$slug: " . $id->get_error_message() );
 	}
-	copy( $local, $args['filename'] );
-	return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => $args['filename'] );
-}, 10, 3 );
-
-$file = '/data/products.csv';
-$raw  = ( new WC_Product_CSV_Importer( $file, array( 'lines' => 1 ) ) )->get_raw_keys();
-$auto = new class() extends WC_Product_CSV_Importer_Controller {
-	public function __construct() {}
-	public function map( $keys ) { return $this->auto_map_columns( $keys, false ); }
+	return $id;
 };
-$update = (bool) wc_get_products( array( 'limit' => 1 ) );
-$result = ( new WC_Product_CSV_Importer( $file, array(
-	'parse'            => true,
-	'mapping'          => array( 'from' => $raw, 'to' => array_values( $auto->map( $raw ) ) ),
-	'update_existing'  => $update,
-	'prevent_timeouts' => false,
-) ) )->import();
-foreach ( $result as $k => $v ) {
-	echo $k . ': ' . count( $v ) . "\n";
-	if ( in_array( $k, array( 'failed', 'skipped' ), true ) ) {
-		foreach ( $v as $e ) { echo '  ' . $e->get_error_message() . "\n"; }
+
+// Reuse a photo already in the media library (the live site has them all). Otherwise add it from data/images.
+$photo = function ( $url ) use ( $data ) {
+	$id = attachment_url_to_postid( $url );
+	$id = $id ?: ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => '_wc_attachment_source', 'meta_value' => $url, 'fields' => 'ids', 'numberposts' => 1 ) )[0] ?? 0 );
+	$id = $id ?: ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => '_rtt_source', 'meta_value' => $url, 'fields' => 'ids', 'numberposts' => 1 ) )[0] ?? 0 );
+	if ( $id ) {
+		return $id;
 	}
-}
+	$name = basename( $url );
+	$tmp  = wp_tempnam( $name );
+	if ( ! @copy( "$data/images/$name", $tmp ) ) {
+		WP_CLI::warning( "missing photo $name" );
+		return 0;
+	}
+	$id = media_handle_sideload( array( 'name' => $name, 'tmp_name' => $tmp ) );
+	if ( is_wp_error( $id ) ) {
+		WP_CLI::warning( "$name: " . $id->get_error_message() );
+		return 0;
+	}
+	update_post_meta( $id, '_rtt_source', $url );
+	return $id;
+};
 
-$pages = array( 'contact' => 'Contact', 'privacy-policy' => 'Privacy Policy', 'terms-and-conditions' => 'Terms and Conditions', 'refund-policy' => 'Refund Policy' );
-foreach ( $pages as $slug => $title ) {
-	$html = is_file( "/data/pages/$slug.html" ) ? file_get_contents( "/data/pages/$slug.html" ) : '';
-	$old  = get_page_by_path( $slug );
-	wp_insert_post( array( 'ID' => $old ? $old->ID : 0, 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $title, 'post_content' => $html ) );
+$groups = array( 'Ladders' => 'ladders', 'DIY packages' => 'diy-packages', 'Ladder extras' => 'ladder-extras', 'Tools' => 'tools' );
+$parent = $page( 'product', 'Products' ); // Keeps the old /product/... addresses working.
+$file   = fopen( "$data/products.csv", 'r' );
+$head   = fgetcsv( $file, 0, ',', '"', '' );
+$head[0] = preg_replace( '/^\xEF\xBB\xBF/', '', $head[0] );
+$count  = 0;
+while ( $row = fgetcsv( $file, 0, ',', '"', '' ) ) {
+	$r     = array_combine( $head, $row );
+	$urls  = array_filter( array_map( 'trim', explode( ',', $r['Images'] ) ) );
+	$ids   = array_values( array_filter( array_map( $photo, $urls ) ) );
+	$specs = array();
+	for ( $i = 1; ! empty( $r[ "Attribute $i name" ] ); $i++ ) {
+		$specs[] = $r[ "Attribute $i name" ] . ': ' . str_replace( '\\,', ',', $r[ "Attribute $i value(s)" ] );
+	}
+	$blocks = '';
+	if ( count( $ids ) > 1 ) {
+		$figures = '';
+		foreach ( $ids as $id ) {
+			$figures .= sprintf( '<!-- wp:image {"id":%1$d,"sizeSlug":"large","linkDestination":"none"} --><figure class="wp-block-image size-large"><img src="%2$s" alt="" class="wp-image-%1$d"/></figure><!-- /wp:image -->', $id, esc_url( wp_get_attachment_image_url( $id, 'large' ) ) );
+		}
+		$blocks = '<!-- wp:gallery {"linkTo":"none"} --><figure class="wp-block-gallery has-nested-images columns-default is-cropped">' . $figures . "</figure><!-- /wp:gallery -->\n\n";
+	}
+	$text = str_replace( '\\n', "\n", $r['Description'] );
+	foreach ( preg_split( '~</p>|\n~', $text ) as $para ) {
+		$para = trim( strip_tags( $para, '<strong><em><a><br>' ) );
+		if ( $para ) {
+			$blocks .= "<!-- wp:paragraph --><p>$para</p><!-- /wp:paragraph -->\n\n";
+		}
+	}
+	$id = $page( sanitize_title( $r['Name'] ), $r['Name'], $blocks, $parent, array( 'menu_order' => (int) $r['Position'], 'page_template' => 'product.php' ) );
+	update_post_meta( $id, 'rtt_price', (float) $r['Regular price'] );
+	update_post_meta( $id, 'rtt_group', $groups[ $r['Categories'] ] );
+	update_post_meta( $id, 'rtt_specs', wp_slash( implode( "\n", $specs ) ) );
+	if ( $ids ) {
+		set_post_thumbnail( $id, $ids[0] );
+	} else {
+		delete_post_thumbnail( $id );
+	}
+	printf( "%s %s $%s photos:%d of %d\n", count( $ids ) === count( $urls ) && $r['Regular price'] > 0 ? 'ok ' : 'BAD', get_page_uri( $id ), $r['Regular price'], count( $ids ), count( $urls ) );
+	$count++;
 }
-// The live site uses the shortcode cart and checkout, so test against the same.
-foreach ( array( 'cart', 'checkout' ) as $p ) {
-	wp_update_post( array( 'ID' => wc_get_page_id( $p ), 'post_content' => "[woocommerce_$p]" ) );
-}
-update_option( 'woocommerce_terms_page_id', get_page_by_path( 'terms-and-conditions' )->ID );
+echo 16 === $count ? "16 products\n" : "BAD expected 16 products, got $count\n";
 
-// Self-check: all 16 rows are a published product with its category and photos.
-$all  = wc_get_products( array( 'limit' => -1, 'status' => 'publish' ) );
-if ( 16 !== count( $all ) ) { echo 'BAD expected 16 products, got ' . count( $all ) . "\n"; }
-foreach ( $all as $p ) {
-	$ok = $p->get_price() > 0 && has_term( array( 'ladders', 'diy-packages', 'ladder-extras', 'tools' ), 'product_cat', $p->get_id() );
-	$n  = count( $p->get_gallery_image_ids() ) + (int) (bool) $p->get_image_id();
-	echo ( $ok ? 'ok  ' : 'BAD ' ) . $p->get_name() . ' $' . $p->get_price() . " photos:$n\n";
+$page( 'shop', 'Shop' );
+foreach ( array( 'contact' => 'Contact', 'privacy-policy' => 'Privacy Policy', 'terms-and-conditions' => 'Terms and Conditions', 'refund-policy' => 'Refund Policy' ) as $slug => $title ) {
+	$page( $slug, $title, is_file( "$data/pages/$slug.html" ) ? file_get_contents( "$data/pages/$slug.html" ) : '' );
 }

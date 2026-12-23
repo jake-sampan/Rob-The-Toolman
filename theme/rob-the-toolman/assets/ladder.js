@@ -1,9 +1,9 @@
-// Home page: the ladder that sets itself up for each job, the photo hotspots, and "add both".
+// The ladder that sets itself up for each job (home and ladder pages), the photo hotspots, and the product photos.
 (() => {
 	const hero = document.querySelector('.hero');
 	if (hero) scene(hero);
 	parts();
-	kits();
+	photos();
 
 	function scene(hero) {
 		const svg = hero.querySelector('.scene');
@@ -12,15 +12,28 @@
 		const dim = svg.querySelector('.dim');
 		const layer = svg.querySelector('.ladder');
 
-		// Poses in centimetres. x,y: hinge. a,b: leg angles in degrees (90 is straight up).
-		// s: length of one ladder section. la,lb: leg lengths. ox: how far the outer legs have slid off.
-		// brace, plank: 0 or 1. dim: [x1, y1, x2, y2]. view: camera box.
-		const POSES = {
-			light:   { x: 215, y: -213, a: 256, b: 284, s: 140, la: 220, lb: 220, ox: 0, brace: 0, plank: 0, dim: [125, 0, 125, -222], view: [30, -290, 480, 330] },
-			stairs:  { x: 590, y: -245, a: 256.5, b: 293, s: 140, la: 215, lb: 149, ox: 0, brace: 0, plank: 0, dim: [600, -300, 600, -300], view: [430, -350, 430, 390] },
-			ceiling: { x: 115, y: -406, a: 256, b: 284, s: 140, la: 140, lb: 140, ox: 290, brace: 0, plank: 1, dim: [262, -270, 262, -358], view: [0, -545, 540, 320] },
-			gutters: { x: -116, y: -275, a: 255, b: 435, s: 165, la: 285, lb: 285, ox: 0, brace: 1, plank: 0, dim: [-262, 0, -114, -550], view: [-360, -640, 640, 690] },
-			car:     { x: -282, y: -112, a: 181.5, b: 178.5, s: 140, la: 140, lb: 140, ox: 0, brace: 0, plank: 0, dim: [-422, -178, -282, -178], view: [-700, -260, 520, 300] },
+		// Poses in centimetres, worked out from one ladder's folded length, A-frame height and extended length.
+		// x,y: hinge. a,b: leg angles in degrees (90 is straight up). s: length of one ladder section.
+		// la,lb: leg lengths. ox: how far the outer legs have slid off. brace, plank: 0 or 1.
+		// dim: [x1, y1, x2, y2]. view: camera box.
+		const pose = (job, input) => {
+			const [s, h, e] = input.dataset.size.split(',').map(Number);
+			const flat = { a: 256, b: 284, s, la: s, lb: s, ox: 0, brace: 0, plank: 0 };
+			if (job === 'light') return { ...flat, x: 215, y: -h * 0.97, la: h, lb: h, dim: [125, 0, 125, -h], view: [30, -290, 480, 330] };
+			if (job === 'ceiling') {
+				const y = -270 - s * 0.97;
+				return { ...flat, x: 115, y, ox: 290, plank: 1, dim: [262, -270, 262, y + 48], view: [0, -545, 540, 320] };
+			}
+			if (job === 'gutters') {
+				const l = e / 2, run = l * 0.259, x = -42 - run, y = -l * 0.966;
+				return { ...flat, x, y, a: 255, b: 435, la: l, lb: l, brace: Number(input.dataset.brace), dim: [x - run - 72, 0, x + run - 72, 2 * y], view: [-360, -640, 640, 690] };
+			}
+			if (job === 'stairs') {
+				// Left foot on the tread at 36 cm, right foot on the one at 108 cm.
+				const la = s + 75, lb = s + 9, y = -36 - la * 0.972;
+				return { ...flat, x: 540 + la * 0.233, y, a: 256.5, b: 360 - Math.asin((-108 - y) / lb) * 180 / Math.PI, la, lb, dim: [600, -310, 600, -310], view: [430, -350, 430, 390] };
+			}
+			return { ...flat, x: -282, y: -112, a: 181.5, b: 178.5, dim: [-282 - s, -178, -282, -178], view: [-700, -260, 520, 300] };
 		};
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const el = (name, cls, parent) => {
@@ -97,7 +110,7 @@
 			hero.dataset.job = job;
 			const input = hero.querySelector(`input[value="${job}"]`);
 			hero.querySelectorAll('.answer').forEach((n) => { n.hidden = n.dataset.job !== job; });
-			const to = POSES[job], from = now;
+			const to = pose(job, input), from = now;
 			cancelAnimationFrame(frame);
 			hero.classList.remove('done');
 			const finish = () => { tag.textContent = input.dataset.label; draw(to); hero.classList.add('done'); };
@@ -125,11 +138,15 @@
 		};
 
 		const first = hero.dataset.job;
-		if (reduce || !hero.querySelector('input[value="car"]')) go(first, true);
+		if (reduce) go(first, true);
 		else {
-			// Opening move: out of the car and up to the gutter.
-			draw(POSES.car);
-			setTimeout(() => { if (hero.dataset.job === first && !hero.classList.contains('done')) go(first); }, 500);
+			// Opening move, once the scene is on screen: out of the car and into the first job.
+			draw(pose('car', hero.querySelector(`input[value="${first}"]`)));
+			new IntersectionObserver((seen, io) => {
+				if (!seen.some((n) => n.isIntersecting)) return;
+				io.disconnect();
+				setTimeout(() => { if (hero.dataset.job === first && !hero.classList.contains('done')) go(first); }, 500);
+			}, { threshold: 0.4 }).observe(stage);
 		}
 		hero.addEventListener('change', (e) => { 
 			if (e.target.name !== 'job') return;
@@ -153,27 +170,14 @@
 		});
 	}
 
-	function kits() {
-		document.addEventListener('click', async (e) => {
-			const button = e.target.closest('.add-kit');
-			if (!button || button.disabled) return;
-			button.disabled = true;
-			const label = button.textContent;
-			button.textContent = 'Adding';
-			try {
-				let last;
-				// One at a time: WooCommerce saves the cart per request, so parallel adds can overwrite each other.
-				for (const id of button.dataset.ids.split(',')) {
-					const res = await fetch(wc_add_to_cart_params.wc_ajax_url.replace('%%endpoint%%', 'add_to_cart'), { method: 'POST', body: new URLSearchParams({ product_id: id, quantity: 1 }) });
-					last = await res.json();
-					if (!res.ok || last.error) throw new Error(`Could not add product ${id}`);
-				}
-				jQuery(document.body).trigger('added_to_cart', [last.fragments, last.cart_hash, jQuery(button)]);
-				button.textContent = label;
-			} catch (err) {
-				button.textContent = 'Not added. Try again';
-			}
-			button.disabled = false;
-		});
+	function photos() {
+		const track = document.querySelector('.photos .track');
+		const thumbs = [...document.querySelectorAll('.thumbs button')];
+		if (!track || !thumbs.length) return;
+		thumbs.forEach((n, i) => n.addEventListener('click', () => track.scrollTo({ left: i * track.clientWidth })));
+		track.addEventListener('scroll', () => {
+			const now = Math.round(track.scrollLeft / track.clientWidth);
+			thumbs.forEach((n, i) => { if (i === now) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current'); });
+		}, { passive: true });
 	}
 })();

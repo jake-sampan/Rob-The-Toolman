@@ -15,15 +15,14 @@
 		<a class="logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><img src="<?php echo esc_url( get_template_directory_uri() ); ?>/assets/img/logo.webp" width="520" height="305" alt="Rob The Toolman, home"></a>
 		<nav class="site-nav" aria-label="Main">
 			<ul>
-				<?php foreach ( RTT_NAV as $slug => $label ) : ?>
-					<li><a href="<?php echo esc_url( rtt_cat_url( $slug ) ); ?>" <?php echo is_product_category( $slug ) ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a></li>
+				<?php foreach ( RTT_GROUPS as $slug => $g ) : ?>
+					<li><a href="<?php echo esc_url( rtt_shop_url( $slug ) ); ?>" <?php echo is_page_template( 'product.php' ) && get_post_meta( get_the_ID(), 'rtt_group', true ) === $slug ? 'aria-current="true"' : ''; ?>><?php echo esc_html( $g[0] ); ?></a></li>
 				<?php endforeach; ?>
 				<li><a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>" <?php echo is_page( 'contact' ) ? 'aria-current="page"' : ''; ?>>Contact</a></li>
 			</ul>
 		</nav>
 		<?php rtt_search( 'q' ); ?>
-		<a class="phone" href="tel:<?php echo esc_attr( str_replace( ' ', '', RTT_PHONE ) ); ?>"><?php echo esc_html( RTT_PHONE ); ?></a>
-		<?php echo rtt_cart_link(); // phpcs:ignore -- escaped in the function. ?>
+		<a class="phone" href="<?php echo esc_attr( rtt_tel() ); ?>"><?php echo esc_html( RTT_PHONE ); ?></a>
 	</div>
 </header>
 <main id="main">
