@@ -28,6 +28,12 @@ Pages > open the product.
 
 To add a product: new page, set Parent to "Products" and Template to "Product", save, then reload to see the details box. Order within a group follows the page's Order number.
 
+## Public preview
+
+https://jake-sampan.github.io/Rob-The-Toolman/ is a plain HTML snapshot of the local site, without search. It is served from the `gh-pages` branch and does not update by itself.
+
+To refresh it, start the local site, run `python bin/preview.py <empty folder>`, and push that folder's contents to `gh-pages`.
+
 ## Put it on the existing site
 
 Try this on a staging copy first, and take a backup. Finish or export any open WooCommerce orders before you start.
