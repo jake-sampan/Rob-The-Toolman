@@ -1,9 +1,14 @@
-// The ladder that sets itself up for each job (home, contact and ladder pages), the photo hotspots, and the product photos.
+// The ladder that sets itself up for each job (home, contact and ladder pages), the photo hotspots, the product photos, the contents ladder, and the sticky header.
 (() => {
+	const header = document.querySelector('.site-header');
+	const shrink = () => header.classList.toggle('scrolled', scrollY > 20);
+	addEventListener('scroll', shrink, { passive: true });
+	shrink();
 	const hero = document.querySelector('.hero');
 	if (hero) scene(hero);
 	parts();
 	photos();
+	rungs();
 
 	function scene(hero) {
 		const svg = hero.querySelector('.scene');
@@ -179,5 +184,30 @@
 			const now = Math.round(track.scrollLeft / track.clientWidth);
 			thumbs.forEach((n, i) => { if (i === now) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current'); });
 		}, { passive: true });
+	}
+
+	// Contents ladder on long pages: the knob follows the section being read.
+	function rungs() {
+		const box = document.querySelector('.rungs details');
+		if (!box) return;
+		const list = box.querySelector('ol');
+		const links = [...list.querySelectorAll('a')];
+		const heads = links.map((a) => document.getElementById(a.hash.slice(1)));
+		const wide = matchMedia('(min-width: 901px)');
+		const mark = () => {
+			let i = heads.findLastIndex((h) => h.getBoundingClientRect().top < 200);
+			if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) i = heads.length - 1;
+			links.forEach((a, n) => { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+			const li = links[Math.max(i, 0)].parentElement;
+			list.style.setProperty('--knob', `${li.offsetTop + links[Math.max(i, 0)].offsetHeight / 2}px`);
+		};
+		const fit = () => { box.open = wide.matches; mark(); };
+		wide.addEventListener('change', fit);
+		box.addEventListener('toggle', mark);
+		addEventListener('scroll', mark, { passive: true });
+		addEventListener('resize', mark);
+		list.addEventListener('click', (e) => { if (!wide.matches && e.target.closest('a')) box.open = false; });
+		document.addEventListener('click', (e) => { if (!wide.matches && !box.contains(e.target)) box.open = false; });
+		fit();
 	}
 })();

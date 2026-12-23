@@ -23,9 +23,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	$dir = get_template_directory();
 	$uri = get_template_directory_uri();
 	wp_enqueue_style( 'rtt', $uri . '/style.css', array(), filemtime( $dir . '/style.css' ) );
-	if ( is_front_page() || is_page( 'contact' ) || is_page_template( 'product.php' ) ) {
-		wp_enqueue_script( 'rtt-ladder', $uri . '/assets/ladder.js', array(), filemtime( $dir . '/assets/ladder.js' ), array( 'strategy' => 'defer' ) );
-	}
+	wp_enqueue_script( 'rtt-ladder', $uri . '/assets/ladder.js', array(), filemtime( $dir . '/assets/ladder.js' ), array( 'strategy' => 'defer' ) );
 } );
 
 /* Products are normal pages that use the "Product" template. Price, group and specs come from the box below the editor. */

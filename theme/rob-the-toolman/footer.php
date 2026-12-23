@@ -4,7 +4,7 @@
 	<div class="footer-sky<?php echo is_page( 'contact' ) ? ' page-contact-sky' : ''; ?>">
 		<div class="wrap">
 			<?php if ( ! is_page( 'contact' ) ) : // That page already leads with these. ?>
-			<h2>Not sure which one? Ask Rob.</h2>
+			<h2><?php echo is_page( array( 'refund-policy', 'terms-and-conditions', 'privacy-policy' ) ) ? 'Got a question? Ask Rob.' : 'Not sure which one? Ask Rob.'; ?></h2>
 			<a class="footer-phone" href="tel:<?php echo esc_attr( str_replace( ' ', '', RTT_PHONE ) ); ?>"><?php echo esc_html( RTT_PHONE ); ?></a>
 			<a class="footer-email" href="mailto:<?php echo esc_attr( RTT_EMAIL ); ?>"><?php echo esc_html( RTT_EMAIL ); ?></a>
 			<?php else : ?>
