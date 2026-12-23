@@ -7,6 +7,8 @@
 			<h2>Not sure which one? Ask Rob.</h2>
 			<a class="footer-phone" href="tel:<?php echo esc_attr( str_replace( ' ', '', RTT_PHONE ) ); ?>"><?php echo esc_html( RTT_PHONE ); ?></a>
 			<a class="footer-email" href="mailto:<?php echo esc_attr( RTT_EMAIL ); ?>"><?php echo esc_html( RTT_EMAIL ); ?></a>
+			<?php else : ?>
+			<h2>Find us</h2>
 			<?php endif; ?>
 			<a class="drive" href="<?php echo esc_url( RTT_MAP ); ?>">
 				<svg viewBox="-668 -160 436 160" aria-hidden="true" focusable="false"><?php get_template_part( 'parts/car' ); ?></svg>

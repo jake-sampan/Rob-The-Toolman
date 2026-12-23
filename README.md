@@ -38,4 +38,4 @@ Try this on a staging copy first, and take a backup. Finish or export any open W
 4. Copy `bin` and `data` to the server, outside the public folder, and run `wp eval-file bin/import.php data --user=<admin>`. It makes the product pages at their old `/product/...` addresses and reuses photos already in the media library. It also resets the Shop, Contact and policy pages to the versions in `data/pages`.
 5. Move the old Cart, Checkout and My account pages to the trash. Their addresses then go to the shop page.
 
-The moving ladder is drawn in `parts/scene.php` (1 unit = 1 cm) and moved by `assets/ladder.js`, using each ladder's own lengths. The advice for each job is in `front-page.php` (home) and `product.php` (ladder pages). Phone, email and address are at the top of `functions.php`.
+The moving ladder is drawn in `parts/scene.php` (1 unit = 1 cm) and moved by `assets/ladder.js`, using each ladder's own lengths. The advice for each job is in `front-page.php` (home), `page-contact.php` (contact) and `product.php` (ladder pages). Phone, email and address are at the top of `functions.php`.

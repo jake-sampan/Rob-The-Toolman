@@ -23,7 +23,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	$dir = get_template_directory();
 	$uri = get_template_directory_uri();
 	wp_enqueue_style( 'rtt', $uri . '/style.css', array(), filemtime( $dir . '/style.css' ) );
-	if ( is_front_page() || is_page_template( 'product.php' ) ) {
+	if ( is_front_page() || is_page( 'contact' ) || is_page_template( 'product.php' ) ) {
 		wp_enqueue_script( 'rtt-ladder', $uri . '/assets/ladder.js', array(), filemtime( $dir . '/assets/ladder.js' ), array( 'strategy' => 'defer' ) );
 	}
 } );
@@ -89,10 +89,15 @@ function rtt_tel() {
 	return 'tel:' . str_replace( ' ', '', RTT_PHONE );
 }
 
+/** An email link that opens with the questions Rob needs answered. */
+function rtt_mail( $subject, $body ) {
+	return 'mailto:' . RTT_EMAIL . '?subject=' . rawurlencode( $subject ) . '&body=' . rawurlencode( "Hi Rob,\r\n\r\n$body\r\n\r\nMy name:\r\nPhone:\r\n" );
+}
+
 /** Call and email buttons. The email already names the products. */
 function rtt_order( ...$products ) {
 	$names = implode( ' and ', array_column( $products, 'name' ) );
-	$mail  = 'mailto:' . RTT_EMAIL . '?subject=' . rawurlencode( "Order: $names" ) . '&body=' . rawurlencode( "Hi Rob,\r\n\r\nI'd like to order: $names (" . rtt_price( ...$products ) . ").\r\n\r\nMy name:\r\nPhone:\r\nDelivery address:\r\n" );
+	$mail  = rtt_mail( "Order: $names", "I'd like to order: $names (" . rtt_price( ...$products ) . ").\r\nDelivery address:" );
 	printf(
 		'<div class="order"><a class="button" href="%s">Call %s</a><a class="button quiet" href="%s">Email to order</a></div>',
 		esc_attr( rtt_tel() ),

@@ -1,4 +1,4 @@
-// The ladder that sets itself up for each job (home and ladder pages), the photo hotspots, and the product photos.
+// The ladder that sets itself up for each job (home, contact and ladder pages), the photo hotspots, and the product photos.
 (() => {
 	const hero = document.querySelector('.hero');
 	if (hero) scene(hero);

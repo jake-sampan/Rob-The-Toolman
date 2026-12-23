@@ -50,7 +50,7 @@ h3 { font-size: 1.35rem; }
 .phone { font-weight: 800; font-stretch: 112%; text-decoration: none; white-space: nowrap; }
 
 /* Hero: the job picker */
-.hero { display: grid; grid-template: "title stage" auto "jobs stage" auto "answer stage" 1fr / minmax(24rem, 5fr) 7fr; background: var(--yellow); min-height: min(calc(100svh - 6rem), 50rem); }
+.hero { display: grid; grid-template: "title stage" auto "lead stage" auto "jobs stage" auto "answer stage" 1fr / minmax(24rem, 5fr) 7fr; background: var(--yellow); min-height: min(calc(100svh - 6rem), 50rem); }
 .hero > :not(.stage) { margin-left: max(1.25rem, calc((100vw - 78rem) / 2)); margin-right: 2.5rem; }
 
 .hero .hero-title { grid-area: title; margin-block: clamp(1.75rem, 4vh, 3.25rem) 1.5rem; font-size: clamp(2.1rem, 3.9vw, 3.5rem); }
@@ -63,6 +63,11 @@ h3 { font-size: 1.35rem; }
 .pills { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pills a { color: var(--ink); text-decoration: none; }
 .jobs input:focus-visible + span, .switch input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.jobs legend:not(.screen-reader-text) { padding: 0; margin-bottom: .6rem; font-weight: 650; }
+.lead { display: grid; justify-items: start; grid-area: lead; margin-block: 0 1.75rem; }
+.lead .big { font-size: clamp(2.2rem, 3.7vw, 3.4rem); font-weight: 800; font-stretch: 112%; line-height: 1.15; letter-spacing: -.025em; white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration-thickness: .06em; }
+.lead a { color: var(--deep); }
+.lead .mail { padding-block: .5rem; font-weight: 600; }
 .answers { grid-area: answer; align-self: end; padding-block: 1.75rem clamp(1.75rem, 4vh, 3rem); }
 .answer :is(h2, h3) { font-size: 1.5rem; margin: 0 0 .4rem; }
 .answer p { margin: 0 0 1.25rem; max-width: 42ch; }
@@ -153,6 +158,7 @@ h3 { font-size: 1.35rem; }
 .proof p { max-width: 42ch; }
 .video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 20px; background: var(--deep); }
 .site-footer { margin-top: var(--gap); }
+main:has(> .hero:last-child) + .site-footer { margin-top: 0; }
 
 /* Product cards: same card as the home page sizes. Three products get big cards, five get small ones. */
 .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem; list-style: none; padding: 0; margin: 1.5rem 0 0; }
@@ -217,10 +223,6 @@ h3 { font-size: 1.35rem; }
 /* Pages */
 .entry { max-width: 70ch; overflow-wrap: anywhere; }
 .entry h2, .entry h3 { margin-top: 2rem; }
-.contact dl { display: grid; gap: 1.5rem; margin: 2rem 0; }
-.contact dt { color: var(--grey); }
-.contact dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
-.contact .big { font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 800; font-stretch: 125%; line-height: 1.1; letter-spacing: -.02em; text-decoration: none; }
 
 /* Footer: the hero's sky and ground again. The car opens directions, the ladder goes back to the top. */
 .site-footer { background: var(--deep); color: #fff; }
@@ -273,6 +275,8 @@ h3 { font-size: 1.35rem; }
 	.hero > :not(.stage) { margin-inline: 1.25rem; }
 	.hero .hero-title { margin-block: 1.25rem 1rem; }
 	.jobs { gap: .4rem; margin-bottom: 1rem; }
+	.lead { margin-bottom: 1rem; }
+	.lead .big { font-size: clamp(2rem, 10.6vw, 4rem); }
 	.jobs span { padding: .7rem .85rem; font-size: .97rem; }
 	.stage { min-height: 0; height: clamp(17rem, 42svh, 26rem); }
 	.answers { align-self: stretch; padding-block: 1.25rem 2rem; }
