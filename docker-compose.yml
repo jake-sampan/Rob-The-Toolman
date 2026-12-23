@@ -1,0 +1,27 @@
+# Local copy only. These passwords never leave this machine.
+services:
+  db:
+    image: mariadb:11
+    environment: { MARIADB_DATABASE: wp, MARIADB_USER: wp, MARIADB_PASSWORD: wp, MARIADB_RANDOM_ROOT_PASSWORD: "1" }
+    volumes: ["db:/var/lib/mysql"]
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on: [db]
+    ports: ["127.0.0.1:8088:80"]
+    environment: &wp { WORDPRESS_DB_HOST: db, WORDPRESS_DB_USER: wp, WORDPRESS_DB_PASSWORD: wp, WORDPRESS_DB_NAME: wp }
+    volumes: &vols
+      - wp:/var/www/html
+      - ./theme/rob-the-toolman:/var/www/html/wp-content/themes/rob-the-toolman
+      - ./data:/data:ro
+      - ./bin:/project-bin:ro
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: [tools]
+    depends_on: [wordpress]
+    user: "33:33"
+    environment:
+      <<: *wp
+      WP_CLI_CACHE_DIR: /tmp/wp-cli
+    volumes: *vols
+    entrypoint: ["sh"]
+volumes: { db: {}, wp: {} }
